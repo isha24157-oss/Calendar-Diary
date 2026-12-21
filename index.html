@@ -1,123 +1,652 @@
+
+    
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>メニューリスト</title>
-    <link rel="stylesheet" href="https://unpkg.com/ress/dist/ress.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com"crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru&display=swap"rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/script.js" defer></script>
-    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-</head> 
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; font-family: "Google Sans", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; }
+    html, body { height: 100%; margin: 0; padding: 0; background-color: #ffffff; color: #3c4043; }
+
+    /* 上部ヘッダー */
+    .topbar {
+      height: 60px; border-bottom: 1px solid #dadce0; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between; background: #fff;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .app-title { font-size: 20px; font-weight: 500; color: #3c4043; margin-right: 8px; }
+    .today-btn {
+      background: #fff; border: 1px solid #dadce0; color: #3c4043; padding: 6px 14px;
+      border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .today-btn:hover { background: #f1f3f4; }
+    .nav-btns { display: flex; align-items: center; gap: 2px; }
+    .nav-btn {
+      background: transparent; border: none; width: 32px; height: 32px; border-radius: 50%;
+      cursor: pointer; font-size: 14px; color: #5f6368; display: flex; align-items: center; justify-content: center;
+    }
+    .nav-btn:hover { background: #f1f3f4; }
+
+    .date-selectors { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+    .select-box {
+      font-size: 18px; font-weight: 400; color: #3c4043; border: 1px solid transparent;
+      background: transparent; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    }
+    .select-box:hover { background-color: #f1f3f4; border-color: #dadce0; }
+    .select-box:focus { outline: none; border-color: #1a73e8; background-color: #fff; }
+
+    .legend { font-size: 12px; color: #5f6368; display: flex; gap: 14px; align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot-last { width: 10px; height: 10px; border-radius: 2px; border-left: 3px solid #0b8043; background: #e6f4ea; display: inline-block; }
+
+    /* メイン領域：1：2 レイアウト */
+    .main-container {
+      display: flex; height: calc(100vh - 60px); width: 100%;
+    }
+
+    /* 左側（比率1）：カレンダー */
+    .left-panel {
+      flex: 1; border-right: 1px solid #dadce0; display: flex; flex-direction: column;
+      background: #ffffff; min-width: 350px;
+    }
+    .week-header {
+      display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid #dadce0;
+      text-align: center; padding: 8px 0; font-size: 11px; font-weight: 500; color: #70757a;
+    }
+    .week-header .sun { color: #d93025; }
+    .week-header .sat { color: #1a73e8; }
+
+    .cal-grid {
+      flex: 1; display: grid; grid-template-columns: repeat(7, 1fr);
+      grid-auto-rows: 1fr;
+    }
+    .day-cell {
+      border-right: 1px solid #dadce0; border-bottom: 1px solid #dadce0;
+      padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+      transition: background-color 0.1s; overflow: hidden; position: relative;
+    }
+    .day-cell:nth-child(7n) { border-right: none; }
+    .day-cell:hover { background-color: #f8f9fa; }
+    .day-cell.selected { background-color: #e8f0fe; }
+
+    .day-num {
+      width: 24px; height: 24px; line-height: 24px; text-align: center;
+      border-radius: 50%; font-size: 12px; font-weight: 500; margin-bottom: 3px; color: #3c4043;
+      flex-shrink: 0;
+    }
+    .day-cell.today .day-num { background-color: #1a73e8; color: #ffffff; }
+    .day-cell.selected:not(.today) .day-num { background-color: #d2e3fc; color: #1967d2; font-weight: 700; }
+
+    /* カレンダーマス内の予定ラベル（Googleカレンダー風） */
+    .event-pill {
+      width: 100%; font-size: 10px; padding: 2px 5px; border-radius: 3px;
+      margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-align: left; font-weight: 500; color: #ffffff; flex-shrink: 0;
+    }
+    .more-link {
+      width: 100%; font-size: 10px; font-weight: 600; color: #5f6368;
+      padding: 1px 4px; border-radius: 3px; text-align: left; cursor: pointer;
+    }
+    .more-link:hover { background-color: #e8eaed; color: #202124; }
+
+    .pill-last {
+      background-color: #e6f4ea; color: #137333; border-left: 3px solid #0b8043;
+    }
+
+    /* 「他〇件」クリック時に開くGoogleカレンダー風ポップアップモーダル */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.18);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .day-popup {
+      background: #fff; border-radius: 12px; width: 320px; padding: 18px 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2); border: 1px solid #dadce0; position: relative;
+      animation: popIn 0.15s ease;
+    }
+    @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-close {
+      position: absolute; top: 14px; right: 14px; background: transparent; border: none;
+      font-size: 18px; color: #5f6368; cursor: pointer; width: 28px; height: 28px; border-radius: 50%;
+    }
+    .popup-close:hover { background: #f1f3f4; }
+    .popup-header { text-align: center; margin-bottom: 14px; }
+    .popup-week { font-size: 12px; color: #5f6368; }
+    .popup-day { font-size: 24px; font-weight: 500; color: #202124; margin-top: 2px; }
+    .popup-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .popup-item {
+      padding: 6px 10px; border-radius: 4px; color: #fff; font-size: 13px; font-weight: 500;
+    }
+    .popup-edit-btn {
+      width: 100%; background: #f1f3f4; border: none; padding: 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; color: #1a73e8; cursor: pointer;
+    }
+    .popup-edit-btn:hover { background: #e8f0fe; }
+
+    /* 右側（比率2）：予定追加＆日記エリア */
+    .right-panel {
+      flex: 2; padding: 24px 32px; background-color: #f8f9fa; overflow-y: auto;
+      display: flex; flex-direction: column;
+    }
+
+    .placeholder-box {
+      flex: 1; border: 1px dashed #dadce0; border-radius: 8px; background: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #5f6368; text-align: center; padding: 20px;
+    }
+    .placeholder-title { font-size: 16px; font-weight: 500; color: #3c4043; margin-bottom: 6px; }
+    .placeholder-sub { font-size: 13px; color: #70757a; }
+
+    .memo-area { display: none; flex-direction: column; gap: 18px; max-width: 840px; width: 100%; margin: 0 auto; }
+    .memo-area.active { display: flex; }
+
+    .card {
+      background: #ffffff; border: 1px solid #dadce0; border-radius: 8px; padding: 20px 24px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f1f3f4;
+    }
+    .date-heading { font-size: 18px; font-weight: 500; color: #202124; }
+    .tag-this { background: #e8f0fe; color: #1967d2; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 4px; }
+    .tag-last { background: #e6f4ea; color: #137333; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 4px; }
+
+    label { display: block; font-size: 12px; font-weight: 500; color: #5f6368; margin-bottom: 6px; }
+
+    /* 複数予定の登録済みリスト */
+    .event-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .event-list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; border-radius: 4px; color: #fff; font-size: 13px; font-weight: 500;
+    }
+    .del-event-btn {
+      background: rgba(255,255,255,0.25); border: none; color: #fff; font-size: 11px;
+      padding: 2px 8px; border-radius: 4px; cursor: pointer;
+    }
+    .del-event-btn:hover { background: rgba(255,255,255,0.4); }
+
+    /* 新規予定の追加フォーム */
+    .add-event-box {
+      background: #f8f9fa; border: 1px solid #e8eaed; border-radius: 6px; padding: 12px; margin-bottom: 16px;
+    }
+    .add-event-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .add-event-row input[type="text"] {
+      flex: 1; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 4px;
+      font-size: 13px; margin-bottom: 0; background: #fff;
+    }
+    .add-btn {
+      background: #1a73e8; color: #fff; border: none; padding: 8px 16px;
+      border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .add-btn:hover { background: #1557b0; }
+
+    .color-picker-row { display: flex; align-items: center; gap: 8px; }
+    .color-swatch {
+      width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent; transition: transform 0.1s;
+    }
+    .color-swatch:hover { transform: scale(1.12); }
+    .color-swatch.active { outline: 2px solid #3c4043; outline-offset: 2px; }
+    .color-name-label { font-size: 12px; color: #5f6368; margin-left: 6px; }
+
+    textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #dadce0; border-radius: 4px;
+      font-size: 14px; color: #202124; margin-bottom: 12px; background: #fff;
+      height: 110px; resize: vertical; line-height: 1.6;
+    }
+    textarea:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 1px #1a73e8; }
+
+    .btn-row { display: flex; align-items: center; justify-content: space-between; }
+    .status-text { font-size: 13px; color: #137333; font-weight: 500; }
+    .save-btn {
+      background: #1a73e8; color: #ffffff; border: none; padding: 9px 22px;
+      border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .save-btn:hover { background: #1557b0; }
+
+    /* 去年の振り返りカード */
+    .past-events { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .past-event-tag {
+      font-size: 12px; color: #fff; padding: 3px 10px; border-radius: 4px; font-weight: 500;
+    }
+    .past-content { font-size: 14px; line-height: 1.7; white-space: pre-wrap; color: #3c4043; }
+    .empty-msg { color: #70757a; font-size: 13px; }
+  </style>
+</head>
 <body>
-    <div id="loading">
-        <p>Loading...</p>
+
+  <!-- 上部バー -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="app-title">カレンダー日記</div>
+      <button class="today-btn" onclick="goToday()">今日</button>
+      <div class="nav-btns">
+        <button class="nav-btn" onclick="changeMonth(-1)" title="前月">&lt;</button>
+        <button class="nav-btn" onclick="changeMonth(1)" title="次月">&gt;</button>
+      </div>
+      <div class="date-selectors">
+        <select class="select-box" id="yearSelect" onchange="jumpYearMonth()"></select>
+        <select class="select-box" id="monthSelect" onchange="jumpYearMonth()"></select>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot-last"></span>去年の同じ日の記録</div>
+    </div>
+  </div>
+
+  <!-- メイン 1：2 レイアウト -->
+  <div class="main-container">
+    <!-- 左側（比率1）：カレンダー -->
+    <div class="left-panel">
+      <div class="week-header">
+        <div class="sun">日</div>
+        <div>月</div>
+        <div>火</div>
+        <div>水</div>
+        <div>木</div>
+        <div>金</div>
+        <div class="sat">土</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
     </div>
 
-    <div id="loading-screen"></div>
+    <!-- 右側（比率2）：タップで開く予定・日記エリア -->
+    <div class="right-panel">
+      <div class="placeholder-box" id="placeholderBox">
+        <div class="placeholder-title">左のカレンダーから日付を選択してください</div>
+        <div class="placeholder-sub">複数の予定登録・日記の記録と、去年の同じ日の記録が表示されます</div>
+      </div>
 
-    <nav>
-        <button id="menu-open" class="btn-menu">
-            <svg height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-                <title>メニューを開く</title>
-                <path clip-rule="evenodd" d="m4.25 8c0-.41421.33579-.75.75-.75-
-                .75h14c.4142 0 .75.33579.75.75s-.3358.75-.75.75h-14c-.41421
-                0-.75-.33579-.75-.75zm.75 3.25c-.41421 0-.75.3358-.75.75s.33579.75.75h14c.4142 0
-                .75-.3358-.75-.75zm.75 3.25c-.41421 0-.75.3358-.75.75s.33579.75.75h14c.4142
-                0 .75-.3358-.75-.75z" fill-rule="evenodd"/>
-            </svg>
-        </button>
+      <div class="memo-area" id="memoArea">
+        <div class="card">
+          <div class="card-header">
+            <span class="date-heading" id="selectedDateLabel"></span>
+            <span class="tag-this">予定と日記</span>
+          </div>
 
-        <div id="menu-panel">
-            <button id="menu-close" class="btn-menu">
-                <svg height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-                    <title>メニューを閉じる</title>
-                    <path clip-rule="evenodd" d="m7.53033 6.46967c-.29289-.29289
-                    -.76777-.29289-1.06066 0s-.29289.76777 0 1.06066l4.46963 4.46967-4.4696
-                    4.4696c-.2929.2929-.2929.7677 0 1.0606s.76777.29289 1.06066 0l4.46963-4.46963
-                    4.46967 4.46963c.2929.2929.7677.2929 1.0606 0s.2929-.7677 0-1.0606l-4.4696-4.4697
-                    4.46963-4.46962c.2929-.29289.2929-.76777 0-1.06066s-.7677-.29289-1.0606 0
-                    l-4.4697 4.46963z" fill-rule="evenodd"/>
-                </svg>
-            </button>
+          <label>この日の予定（複数登録できます）</label>
+          <div class="event-list" id="eventList"></div>
 
-            <ul class="menu-list">
-                <li><a href="#">Online Shop</a></li>
-                <li><a href="#">Twitter</a></li>
-                <li><a href="#">Instagram</a></li>
-                <li><a href="#">YouTube</a></li>
-                <li><a href="mailto:hello@example.com">Contact</a></li>
-            </ul>
+          <div class="add-event-box">
+            <div class="add-event-row">
+              <input type="text" id="newEventTitle" placeholder="新しい予定を入力（例：BM、小論文テスト、誕生日）" onkeydown="if(event.key==='Enter') addEvent()">
+              <button class="add-btn" onclick="addEvent()">予定を追加</button>
+            </div>
+            <div class="color-picker-row" id="colorPickerRow"></div>
+          </div>
+
+          <label>日記・メモ</label>
+          <textarea id="inputContent" placeholder="今日あった出来事や感想を入力"></textarea>
+          <div class="btn-row">
+            <span class="status-text" id="saveStatus"></span>
+            <button class="save-btn" onclick="saveDiaryOnly()">日記を保存する</button>
+          </div>
         </div>
-    </nav>
 
-
-    <section class="hero">
-        <h1 class="title fadein">WCB Fashion<br>Collection</h1>
-    </section>
-
-    <section class="concept">
-        <div class="wrapper">
-            <h2 class="title fadein">Concept</h2>
-            <p class="fadein">
-                当たり前の日々を、ほんの少しだけ華やかに彩りたい。
-                （・・・省略・・・）
-            </p>
+        <div class="card">
+          <div class="card-header">
+            <span class="date-heading" id="lastYearDateLabel">去年の同じ日</span>
+            <span class="tag-last">1年前の記録</span>
+          </div>
+          <div id="lastYearBody">
+            <div class="empty-msg">1年前のこの日の記録はありません。</div>
+          </div>
         </div>
-        <img src="images/concept.jpg" alt="">
-    </section>
-    
-    <section class="gallery">
-        <div class="gallery-image">
-            <img src="images/img1.jpg" alt="">
-        </div>
-        <div class="gallery-content wrapper">
-            <h2 class="title fadein">Lookbook</h2>
-            <ul class="gallery-thumbnails">
-                <li class="fadein"><img src="images/img1.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img2.jpg" alt=""></li>    
+      </div>
+    </div>
+  </div>
 
+  <!-- 「他〇件」クリック時に開くGoogleカレンダー風ポップアップ -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closePopup(event)">
+    <div class="day-popup" onclick="event.stopPropagation()">
+      <button class="popup-close" onclick="forceClosePopup()">×</button>
+      <div class="popup-header">
+        <div class="popup-week" id="popupWeek"></div>
+        <div class="popup-day" id="popupDay"></div>
+      </div>
+      <div class="popup-list" id="popupList"></div>
+      <button class="popup-edit-btn" id="popupEditBtn">この日の予定を追加・編集する</button>
+    </div>
+  </div>
 
+  <script>
+    let allRecords = {};
+    let currentViewDate = new Date();
+    let selectedDateStr = null;
+    let selectedColor = '#8e24aa';
 
-                <section class="gallery">
-                    <div class="gallery-image">
-                        <img src="images/img1.jpg" alt="">
-                    </div>
-                
-                    <div class="gallery-content wrapper">
-                        <h2 class="title fadein">Lookbook</h2>
-                
-                        <ul class="gallery-thumbnails">
-                            <li class="fadein"><img src="images/img1.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img2.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img3.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img4.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img5.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img6.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img7.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img8.jpg" alt=""></li>
-                            <li class="fadein"><img src="images/img9.jpg" alt=""></li>
-                        </ul>
-                    </div>
-                </section>
+    const COLOR_PALETTE = [
+      { hex: '#8e24aa', name: 'パープル（学校・試験）' },
+      { hex: '#1a73e8', name: 'ブルー（標準）' },
+      { hex: '#0b8043', name: 'グリーン（行事・部活）' },
+      { hex: '#d93025', name: 'レッド（重要・誕生日）' },
+      { hex: '#f29900', name: 'オレンジ（遊び・趣味）' },
+      { hex: '#616161', name: 'グレー（メモ）' }
+    ];
 
-    <section class="shop">
-        <div class="shop-content wrapper">
-            <h2 class="title fadein">Shop</h2>
-            <p class="fadein">いつでも送料無料。便利なオンラインショップをご利用ください。</p>
-            <a class="btn fadein" href="#">オンラインショップ</a>
-    
-            <h3 class="fadein">六本木店</h3>
-            <p class="fadein">
-                東京都港区六本木2-4-5<br>
-                営業日：金・土・日・祝<br>
-                営業時間：11:00 ～ 18:00
-            </p>
-        </div>
-    </section>
-    
+    window.onload = function() {
+      initSelectors();
+      initColorPicker();
+      renderCalendar();
+      google.script.run.withSuccessHandler(function(data) {
+        allRecords = data || {};
+        renderCalendar();
+      }).getDiaryData();
+    };
+
+    function initSelectors() {
+      const yearSel = document.getElementById('yearSelect');
+      const monthSel = document.getElementById('monthSelect');
+      const baseYear = new Date().getFullYear();
+
+      for (let y = baseYear - 5; y <= baseYear + 5; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.innerText = `${y}年`;
+        yearSel.appendChild(opt);
+      }
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = m - 1;
+        opt.innerText = `${m}月`;
+        monthSel.appendChild(opt);
+      }
+    }
+
+    function initColorPicker() {
+      const row = document.getElementById('colorPickerRow');
+      row.innerHTML = '';
+      COLOR_PALETTE.forEach(c => {
+        const btn = document.createElement('div');
+        btn.className = 'color-swatch';
+        btn.style.backgroundColor = c.hex;
+        btn.title = c.name;
+        btn.dataset.hex = c.hex;
+        btn.onclick = () => setSelectedColor(c.hex);
+        row.appendChild(btn);
+      });
+      const label = document.createElement('span');
+      label.className = 'color-name-label';
+      label.id = 'colorNameLabel';
+      row.appendChild(label);
+      setSelectedColor('#8e24aa');
+    }
+
+    function setSelectedColor(hex) {
+      selectedColor = hex;
+      document.querySelectorAll('.color-swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.hex === hex);
+      });
+      const found = COLOR_PALETTE.find(c => c.hex === hex);
+      document.getElementById('colorNameLabel').innerText = found ? found.name : '';
+    }
+
+    function jumpYearMonth() {
+      const y = Number(document.getElementById('yearSelect').value);
+      const m = Number(document.getElementById('monthSelect').value);
+      currentViewDate = new Date(y, m, 1);
+      renderCalendar();
+    }
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function goToday() {
+      currentViewDate = new Date();
+      renderCalendar();
+      selectDate(formatDate(currentViewDate));
+    }
+
+    function changeMonth(diff) {
+      currentViewDate.setMonth(currentViewDate.getMonth() + diff);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = currentViewDate.getFullYear();
+      const month = currentViewDate.getMonth();
+
+      document.getElementById('yearSelect').value = year;
+      document.getElementById('monthSelect').value = month;
+
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = formatDate(new Date());
+
+      for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'day-cell';
+        emptyCell.style.backgroundColor = '#fafafa';
+        emptyCell.style.cursor = 'default';
+        grid.appendChild(emptyCell);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cellDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const lastYearStr = `${year - 1}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        if (cellDateStr === todayStr) cell.classList.add('today');
+        if (cellDateStr === selectedDateStr) cell.classList.add('selected');
+
+        const num = document.createElement('div');
+        num.className = 'day-num';
+        num.innerText = d;
+        cell.appendChild(num);
+
+        const rec = allRecords[cellDateStr];
+        const events = (rec && rec.events) ? rec.events : [];
+
+        // 予定が1件以上ある場合：1件目をバー表示し、2件以上なら「他〇件」を表示
+        if (events.length > 0) {
+          const pill = document.createElement('div');
+          pill.className = 'event-pill';
+          pill.style.backgroundColor = events[0].color || '#1a73e8';
+          pill.innerText = events[0].title;
+          cell.appendChild(pill);
+
+          if (events.length > 1) {
+            const more = document.createElement('div');
+            more.className = 'more-link';
+            more.innerText = `他${events.length - 1}件`;
+            more.onclick = (e) => {
+              e.stopPropagation(); // セルの選択と分離してポップアップを開く
+              openDayPopup(cellDateStr);
+            };
+            cell.appendChild(more);
+          }
+        } else if (rec && rec.content) {
+          // 予定はなく日記だけある場合
+          const pill = document.createElement('div');
+          pill.className = 'event-pill';
+          pill.style.backgroundColor = '#616161';
+          pill.innerText = '日記メモ';
+          cell.appendChild(pill);
+        }
+
+        // 1年前の記録がある場合
+        const lastRec = allRecords[lastYearStr];
+        if (lastRec && ((lastRec.events && lastRec.events.length > 0) || lastRec.content)) {
+          const lastTitle = (lastRec.events && lastRec.events.length > 0) ? lastRec.events[0].title : '日記記録';
+          const pillLast = document.createElement('div');
+          pillLast.className = 'event-pill pill-last';
+          pillLast.innerText = '前年: ' + lastTitle;
+          cell.appendChild(pillLast);
+        }
+
+        cell.onclick = () => selectDate(cellDateStr);
+        grid.appendChild(cell);
+      }
+    }
+
+    // 「他〇件」を押したときのGoogleカレンダー風ポップアップ
+    function openDayPopup(dateStr) {
+      const parts = dateStr.split('-');
+      const dObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const weeks = ['日', '月', '火', '水', '木', '金', '土'];
+
+      document.getElementById('popupWeek').innerText = weeks[dObj.getDay()];
+      document.getElementById('popupDay').innerText = Number(parts[2]);
+
+      const listEl = document.getElementById('popupList');
+      listEl.innerHTML = '';
+      const rec = allRecords[dateStr] || { events: [] };
+      (rec.events || []).forEach(ev => {
+        const item = document.createElement('div');
+        item.className = 'popup-item';
+        item.style.backgroundColor = ev.color || '#1a73e8';
+        item.innerText = ev.title;
+        listEl.appendChild(item);
+      });
+
+      document.getElementById('popupEditBtn').onclick = () => {
+        forceClosePopup();
+        selectDate(dateStr);
+      };
+
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closePopup(e) {
+      if (e.target.id === 'modalOverlay') forceClosePopup();
+    }
+    function forceClosePopup() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    function selectDate(dateStr) {
+      selectedDateStr = dateStr;
+      renderCalendar();
+
+      document.getElementById('placeholderBox').style.display = 'none';
+      document.getElementById('memoArea').classList.add('active');
+      document.getElementById('saveStatus').innerText = '';
+
+      const parts = dateStr.split('-');
+      const year = Number(parts[0]);
+      const month = Number(parts[1]);
+      const day = Number(parts[2]);
+
+      document.getElementById('selectedDateLabel').innerText = `${year}年${month}月${day}日`;
+
+      const currentRec = allRecords[dateStr] || { events: [], content: '' };
+      document.getElementById('inputContent').value = currentRec.content || '';
+      renderEventList(currentRec.events || []);
+
+      // 1年前の記録を表示
+      const lastYearStr = `${year - 1}-${parts[1]}-${parts[2]}`;
+      document.getElementById('lastYearDateLabel').innerText = `1年前の同じ日（${year - 1}年${month}月${day}日）`;
+
+      const lastRec = allRecords[lastYearStr];
+      const lastBody = document.getElementById('lastYearBody');
+      if (lastRec && ((lastRec.events && lastRec.events.length > 0) || lastRec.content)) {
+        let html = '';
+        if (lastRec.events && lastRec.events.length > 0) {
+          html += '<div class="past-events">';
+          lastRec.events.forEach(ev => {
+            html += `<span class="past-event-tag" style="background-color:${ev.color || '#1a73e8'}">${escapeHtml(ev.title)}</span>`;
+          });
+          html += '</div>';
+        }
+        if (lastRec.content) {
+          html += `<div class="past-content">${escapeHtml(lastRec.content)}</div>`;
+        }
+        lastBody.innerHTML = html;
+      } else {
+        lastBody.innerHTML = `<div class="empty-msg">1年前のこの日の記録はありません。</div>`;
+      }
+    }
+
+    function renderEventList(events) {
+      const listEl = document.getElementById('eventList');
+      listEl.innerHTML = '';
+      if (!events || events.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">まだ予定は登録されていません。</div>';
+        return;
+      }
+      events.forEach((ev, idx) => {
+        const row = document.createElement('div');
+        row.className = 'event-list-item';
+        row.style.backgroundColor = ev.color || '#1a73e8';
+        row.innerHTML = `
+          <span>${escapeHtml(ev.title)}</span>
+          <button class="del-event-btn" onclick="deleteEvent(${idx})">削除</button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    // 新しい予定を追加して即保存
+    function addEvent() {
+      if (!selectedDateStr) return;
+      const inputEl = document.getElementById('newEventTitle');
+      const title = inputEl.value.trim();
+      if (!title) return;
+
+      if (!allRecords[selectedDateStr]) {
+        allRecords[selectedDateStr] = { events: [], content: document.getElementById('inputContent').value };
+      }
+      allRecords[selectedDateStr].events.push({ title: title, color: selectedColor });
+      inputEl.value = '';
+
+      renderEventList(allRecords[selectedDateStr].events);
+      renderCalendar();
+      syncToSheet();
+    }
+
+    // 予定を削除して即保存
+    function deleteEvent(index) {
+      if (!selectedDateStr || !allRecords[selectedDateStr]) return;
+      allRecords[selectedDateStr].events.splice(index, 1);
+      renderEventList(allRecords[selectedDateStr].events);
+      renderCalendar();
+      syncToSheet();
+    }
+
+    // 日記本文を保存
+    function saveDiaryOnly() {
+      if (!selectedDateStr) return;
+      const content = document.getElementById('inputContent').value;
+      if (!allRecords[selectedDateStr]) {
+        allRecords[selectedDateStr] = { events: [], content: content };
+      } else {
+        allRecords[selectedDateStr].content = content;
+      }
+      renderCalendar();
+      syncToSheet();
+    }
+
+    // スプレッドシートへバックグラウンド保存
+    function syncToSheet() {
+      const rec = allRecords[selectedDateStr] || { events: [], content: '' };
+      const statusEl = document.getElementById('saveStatus');
+      statusEl.style.color = '#1a73e8';
+      statusEl.innerText = '保存中...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          statusEl.style.color = '#137333';
+          statusEl.innerText = '保存しました';
+          setTimeout(() => { statusEl.innerText = ''; }, 1800);
+        })
+        .withFailureHandler(function(err) {
+          statusEl.style.color = '#d93025';
+          statusEl.innerText = '保存エラー: ' + err.message;
+        })
+        .saveDayData(selectedDateStr, rec.events, rec.content);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
 </body>
 </html>
